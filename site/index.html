@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#211b31">
+  <meta name="description" content="Find Malayalam Christian radio and ministry broadcasts. Visit official broadcaster pages and save your favorites.">
+  <title>Christ Radio | Alby</title>
+  <link rel="icon" href="./favicon.ico">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./"><span class="brand-icon" aria-hidden="true">✝</span><span>Christ Radio<small>BY ALBY</small></span></a>
+    <a class="portfolio-link" href="https://albinpraveen.com/">Portfolio <span aria-hidden="true">↗</span></a>
+  </header>
+  <main>
+    <section class="hero">
+      <div>
+        <p class="eyebrow">CHRISTIAN MALAYALAM RADIO</p>
+        <h1 lang="ml">പ്രത്യാശയുടെ ശബ്ദം</h1>
+        <h2>A moment of faith and hope.</h2>
+        <p>Explore Malayalam Christian worship, prayer and spiritual broadcasts. Visit official ministry websites to listen where available.</p>
+        <a class="hero-cta" href="#stations">Explore stations <span aria-hidden="true">↓</span></a>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="radio-dial"><div class="dial-inner"><span>FAITH</span><strong>✝</strong><small>പ്രത്യാശ</small></div></div>
+        <div class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+    </section>
+    <section id="stations" class="station-section">
+      <div class="section-title"><div><h2>Find your station</h2><p id="count" aria-live="polite"></p></div>
+        <label class="search-label"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Search stations or places" aria-label="Search stations"></label>
+      </div>
+      <div class="filters" aria-label="Filter stations">
+        <button type="button" data-filter="all" aria-pressed="true">All stations</button>
+        <button type="button" data-filter="worship" aria-pressed="false">Worship</button>
+        <button type="button" data-filter="prayer" aria-pressed="false">Prayer &amp; teaching</button>
+        <button type="button" data-filter="favorites" aria-pressed="false">♡ Favorites</button>
+      </div>
+      <div class="station-grid" id="station-grid"></div>
+      <noscript><p>Enable JavaScript for search and favorites. Visit <a href="https://ephphatharadio.com/">Ephphatha Radio</a> or <a href="https://www.shalommedia.org/radiowind/">Radio Wind</a> directly.</p></noscript>
+    </section>
+  </main>
+  <footer>Built by <a href="https://albinpraveen.com/">Albin Praveen</a><span>Playback and availability are managed by the broadcasters.</span><a href="https://github.com/ALBINPRAVEEN/Christ-Radio">Source code ↗</a></footer>
+</body>
+</html>

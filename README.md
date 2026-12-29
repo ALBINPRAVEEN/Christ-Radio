@@ -23,4 +23,9 @@ Originally created by Albin Praveen.
 - Previous, next, random station, pause/resume, favorites, shareable station links and keyboard shortcuts.
 - Native audio controls and device media-session controls (where supported).
 - Saved volume/mute and sleep timer with a live countdown (15–120 minutes).
-- Preferences are local to the browser; shared links never start playback automatically.
+- Preferences are local to the browser. The homepage never starts playback; direct station links attempt playback subject to browser rules.
+
+### Personalized listening
+Pin up to six stations in numbered presets and use the 1–6 keyboard shortcuts.
+Share a station from its card or the player; shared links open that station directly and attempt playback. Browser autoplay rules may require the recipient to press Play.
+Install from the app's install button (or the browser menu); the app shell is available offline, but live broadcasts require a connection. Light / dark / system themes use the matching Albin Praveen logo, linked to the portfolio.

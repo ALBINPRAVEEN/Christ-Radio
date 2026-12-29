@@ -9,7 +9,8 @@ export const stations = [
     "color": "rose",
     "url": "https://ephphatharadio.com/",
     "stream": "https://ephphatha.radioca.st/stream?type=http&nocache=15206",
-    "logo": "./logos/ephphatha.webp"
+    "logo": "./logos/ephphatha.webp",
+    "nameMl": "എഫാത്ത റേഡിയോ"
   },
   {
     "id": "mcn",
@@ -21,7 +22,8 @@ export const stations = [
     "color": "blue",
     "url": "https://www.malayalamchristiannetwork.com/mcn-sing-off/",
     "stream": "https://s2.radio.co/sf61790a26/listen",
-    "logo": "./logos/mcn.webp"
+    "logo": "./logos/mcn.webp",
+    "nameMl": "മലയാളം ക്രിസ്ത്യൻ നെറ്റ്‌വർക്ക്"
   },
   {
     "id": "psalms",
@@ -33,7 +35,8 @@ export const stations = [
     "color": "teal",
     "url": "https://www.psalmsradio.com/",
     "stream": "https://s2.citrus3.com:8046/stream",
-    "logo": "./logos/default.webp"
+    "logo": "./logos/psalms.svg",
+    "nameMl": "സങ്കീർത്തനം റേഡിയോ"
   },
   {
     "id": "angelos",
@@ -45,7 +48,8 @@ export const stations = [
     "color": "mango",
     "url": "https://radioangelos.org/",
     "stream": "https://stream.zeno.fm/cqooi7mfoixvv",
-    "logo": "./logos/angelos.webp"
+    "logo": "./logos/angelos.webp",
+    "nameMl": "റേഡിയോ ആഞ്ചലോസ്"
   },
   {
     "id": "dvn",
@@ -57,7 +61,8 @@ export const stations = [
     "color": "rose",
     "url": "https://www.dvnradio.com/",
     "stream": "https://ice31.securenetsystems.net/DVN",
-    "logo": "./logos/default.webp"
+    "logo": "./logos/dvn.svg",
+    "nameMl": "ഡി.വി.എൻ റേഡിയോ"
   },
   {
     "id": "world",
@@ -69,7 +74,8 @@ export const stations = [
     "color": "blue",
     "url": "https://radioindia.org/world-malayalam/",
     "stream": "https://streaming.radio.co/s4f2cc35de/listen",
-    "logo": "./logos/world.webp"
+    "logo": "./logos/world.webp",
+    "nameMl": "വേൾഡ് ടു വേൾഡ് റേഡിയോ"
   },
   {
     "id": "mary-matha-radio",
@@ -80,7 +86,8 @@ export const stations = [
     "color": "mango",
     "language": "Malayalam",
     "category": "prayer",
-    "logo": "./logos/default.webp"
+    "logo": "./logos/mary-matha-radio.svg",
+    "nameMl": "മേരി മാതാ റേഡിയോ"
   }
 ];
 
@@ -88,7 +95,7 @@ export function filterStations(items, query, filter, favorites, recent = [], lan
   const term = query.trim().toLowerCase();
   const result = items.filter(station => {
     const matches = filter === "all" || (filter === "favorites" ? favorites.includes(station.id) : filter === "recent" ? recent.includes(station.id) : station.category === filter);
-    return matches && (language === "all" || station.language === language) && [station.name, station.language, station.location, station.type].join(" ").toLowerCase().includes(term);
+    return matches && (language === "all" || station.language === language) && [station.name, station.nameMl, station.language, station.location, station.type].join(" ").toLowerCase().includes(term);
   });
   if (sort === "name") result.sort((a,b) => a.name.localeCompare(b.name));
   else if (sort === "saved") result.sort((a,b) => Number(favorites.includes(b.id)) - Number(favorites.includes(a.id)));

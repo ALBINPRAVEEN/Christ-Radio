@@ -1,5 +1,5 @@
 // Top stations, station of the day, car mode, reminders, favorites backup, sharing and install.
-import { stations } from "./stations.js";
+import { stations as catalogue, playableStations as stations } from "./stations.js";
 import { pickOfDay, topStations, buildIcs, parseFavorites } from "./library.js";
 const $ = id => document.getElementById(id);
 const slug = document.title.split("|")[0].trim().toLowerCase().replace(/\s+/g, "-");
@@ -22,9 +22,9 @@ const play = id => document.dispatchEvent(new CustomEvent("radio-play", { detail
 const picks = document.createElement("div");
 picks.className = "quick-buttons picks";
 function renderPicks() {
-  const today = pickOfDay(stations, new Date());
+  const today = stations.length ? pickOfDay(stations, new Date()) : null;
   const top = topStations(stations, read(countsKey, {}), 3);
-  picks.replaceChildren(button(`★ Today: ${today.name}`, () => play(today.id)), ...top.map(s => button(`↻ ${s.name}`, () => play(s.id))));
+  picks.replaceChildren(...(today?[button(`★ Today: ${today.name}`, () => play(today.id))]:[]), ...top.map(s => button(`↻ ${s.name}`, () => play(s.id))));
 }
 document.querySelector(".quick-listen").after(picks);
 document.addEventListener("station-playing", event => {
@@ -63,7 +63,7 @@ const file = document.createElement("input");
 file.type = "file"; file.accept = "application/json"; file.hidden = true;
 file.addEventListener("change", async () => {
   const chosen = file.files[0]; if (!chosen) return;
-  const ids = parseFavorites(await chosen.text(), stations);
+  const ids = parseFavorites(await chosen.text(), catalogue);
   if (!ids.length) { note.textContent = "No matching favorites in that file."; file.value = ""; return; }
   write(favoritesKey, [...new Set([...read(favoritesKey, []), ...ids])]);
   location.reload();

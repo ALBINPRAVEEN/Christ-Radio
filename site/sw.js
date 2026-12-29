@@ -1,5 +1,5 @@
 // Cache the app shell only, never any broadcaster requests, audio or HLS media.
-const CACHE = "radio-shell-v3";
+const CACHE = "radio-shell-v4";
 const SHELL = ["./","./index.html","./styles.css","./theme.js","./app.js","./radio-player.js","./stations.js","./discovered.js","./presets.js","./library.js","./features.js","./extras.js","./more.js","./schedule.js","./ui.js","./qr.js","./brand-light.png","./brand-dark.png","./manifest.webmanifest","./icon-192.png","./icon-512.png","./logos/default.webp"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting()));

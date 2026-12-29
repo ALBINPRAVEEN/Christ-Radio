@@ -1,4 +1,4 @@
-import { discovered, backups } from "./discovered.js";
+import { discovered, backups, availability } from "./discovered.js";
 export function generatedArtworkPath(id) {
   if (!/^[a-z0-9-]{1,96}$/.test(id)) throw new Error("Invalid station artwork ID");
   return `./logos/generated/${id}.png`;
@@ -99,6 +99,13 @@ export const stations = [
 for (const s of discovered) if (!stations.some(x => x.id === s.id)) stations.push({ nameMl: s.name, color: "teal",  category: "worship", type: "Christian radio", language: "Malayalam", ...s, logo: generatedArtworkPath(s.id) });
 for (const s of stations) if (backups[s.id]) s.backups = backups[s.id];
 
+// Preserve catalogue records for discovery and recovery, but expose only available stations to the player.
+export const playableStations = stations.filter(s=>!availability[s.id]?.hidden).map(s=>{
+  const state=availability[s.id] || {};
+  if(!state.preferred) return s;
+  const sources=[...new Set([s.stream,...(s.backups||[])])].filter(url=>url!==state.preferred && !(state.blocked||[]).includes(url));
+  return {...s,stream:state.preferred,backups:sources};
+});
 
 export function filterStations(items, query, filter, favorites, recent = [], language = "all", sort = "featured") {
   const term = query.trim().toLowerCase();

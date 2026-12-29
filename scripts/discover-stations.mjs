@@ -4,8 +4,10 @@ import { writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { isIP } from "node:net";
 import { stations, generatedArtworkPath } from "../site/stations.js";
-import { discovered, backups } from "../site/discovered.js";
+import { discovered, backups, availability } from "../site/discovered.js";
 import { checkStreamHeaders, directoryReportsAvailable } from "./stream-headers.mjs";
+
+import { planAvailability } from "./station-availability.mjs";
 
 const CHRISTIAN_ONLY = true;
 const clean = text => String(text || "").replace(/[<>\u0000-\u001f]/g, "").trim().slice(0, 60);
@@ -37,7 +39,7 @@ export function stableStream(s) {
 export const usable = s => isMalayalam(s) && !isVideo(s) && (!CHRISTIAN_ONLY || isChristian(s)) &&
   Boolean(stableStream(s));
 
-export async function planDiscovery(listed, items, priorDiscovered=[], priorBackups={}, check=checkStreamHeaders) {
+export async function planDiscovery(listed, items, priorDiscovered=[], priorBackups={}, check=checkStreamHeaders, priorAvailability={}) {
   listed=listed.filter(s=>usable(s)&&directoryReportsAvailable(s)).map(s=>({...s,url_resolved:stableStream(s)}));
   const bare = url => url.split("?")[0];
   const hasVolatileQuery = url => { try { return [...new URL(url).searchParams.keys()].some(k => /token|auth|signature|expires|expiry|session|^sig$|^hdnea$|^key$/i.test(k)); } catch { return false; } };
@@ -45,9 +47,11 @@ export async function planDiscovery(listed, items, priorDiscovered=[], priorBack
   const byName = new Map(items.map(s => [nameKey(s.name), s]));
   const nextBackups = { ...priorBackups }, added = [], report = [];
 
+  const statuses=new Map();
+  for(let i=0;i<items.length;i+=8) await Promise.all(items.slice(i,i+8).map(async s=>statuses.set(s.id,await check(s.stream))));
   for (const station of items) {
-    const status=await check(station.stream);
-    if (status === "ready" && !hasVolatileQuery(station.stream)) continue;
+    const status=statuses.get(station.id);
+    if (status === "ready" && !hasVolatileQuery(station.stream) && !priorAvailability[station.id]?.hidden) continue;
     report.push(`- Header check ${status}: ${station.name}`);
     for (const c of listed.filter(c => nameKey(c.name) === nameKey(station.name) && (!known.has(bare(c.url_resolved)) || (hasVolatileQuery(station.stream) && bare(station.stream) === bare(c.url_resolved) && !(station.backups || []).includes(c.url_resolved))))) {
       if ((nextBackups[station.id] || []).length >= 5) break;
@@ -72,13 +76,20 @@ export async function planDiscovery(listed, items, priorDiscovered=[], priorBack
   return {next,report,added};
 }
 async function main() {
-  const res = await fetch("https://de1.api.radio-browser.info/json/stations/search?language=malayalam&is_https=true&hidebroken=true&limit=500",
+  const res = await fetch("https://de1.api.radio-browser.info/json/stations/search?language=malayalam&is_https=true&hidebroken=false&limit=500",
     { signal: AbortSignal.timeout(20000), headers: { "User-Agent": "alby-radio/1.0 (https://albinpraveen.com)" } });
   if (!res.ok) throw new Error(`Radio Browser answered ${res.status}`);
-  const {next,report,added}=await planDiscovery(await res.json(),stations,discovered,backups);
-  if (added.length || JSON.stringify(next.backups) !== JSON.stringify(backups)) {
+  const listed=await res.json();
+  if (!Array.isArray(listed) || !listed.length) throw new Error("Empty station directory response");
+  const memo=new Map();
+  const check=url=>{if(!memo.has(url)) memo.set(url,checkStreamHeaders(url)); return memo.get(url);};
+  const {next,report,added}=await planDiscovery(listed,stations,discovered,backups,check,availability);
+  const all=[...stations,...added].map(s=>({...s,backups:[...new Set([...(s.backups||[]),...(next.backups[s.id]||[])])]}));
+  const nextAvailability=await planAvailability(all,availability,check,listed);
+  console.log("Temporarily hidden: "+Object.keys(nextAvailability).filter(id=>nextAvailability[id].hidden).join(", "));
+  if (added.length || JSON.stringify(next.backups) !== JSON.stringify(backups) || JSON.stringify(nextAvailability) !== JSON.stringify(availability)) {
     await writeFile(new URL("../site/discovered.js", import.meta.url),
-      `// Written by scripts/discover-stations.mjs. Automatically maintained from directory metadata.\nexport const discovered = ${JSON.stringify(next.discovered, null, 2)};\nexport const backups = ${JSON.stringify(next.backups, null, 2)};\n`);
+      `// Written by scripts/discover-stations.mjs. Automatically maintained from directory metadata.\nexport const discovered = ${JSON.stringify(next.discovered, null, 2)};\nexport const backups = ${JSON.stringify(next.backups, null, 2)};\nexport const availability = ${JSON.stringify(nextAvailability, null, 2)};\n`);
   }
   console.log(report.join("\n") || "No changes.");
 }

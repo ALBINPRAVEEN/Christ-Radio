@@ -29,3 +29,8 @@ Originally created by Albin Praveen.
 Pin up to six stations in numbered presets and use the 1–6 keyboard shortcuts.
 Share a station from its card or the player; shared links open that station directly and attempt playback. Browser autoplay rules may require the recipient to press Play.
 Install from the app's install button (or the browser menu); the app shell is available offline, but live broadcasts require a connection. Light / dark / system themes use the matching Albin Praveen logo, linked to the portfolio.
+
+### Station artwork
+Real broadcaster images already in the directory are preserved. Stations without an available image receive individually generated, original PNG radio artwork (no initials or remote images). The build generates deterministic station-ID-specific art for all current and newly discovered stations before tests. Discovery pull requests include the new station’s generated image path.
+
+Discovery checks directory-reported availability and existing broadcaster HTTP headers without downloading broadcast audio. Header checks can be inconclusive, and discovered stream candidates still require human playback/language review before merging.

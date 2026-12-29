@@ -59,7 +59,7 @@ export function createRadioPlayer({ onChange = () => {}, onPlaying = () => {}, o
       navigator.mediaSession.metadata = station && typeof MediaMetadata !== "undefined" ? new MediaMetadata({
         title: station.name, artist: "Live Malayalam radio",
         // Car screens do not draw SVG, so generated logos fall back to the app icon.
-        artwork: [station.logo?.endsWith(".svg") ? {src: new URL("./icon-512.png", location.href).href, sizes: "512x512", type: "image/png"} : {src: new URL(station.logo || "./logos/default.webp", location.href).href, type: "image/webp"}]
+        artwork: [station.logo?.endsWith(".svg") ? {src: new URL("./icon-512.png", location.href).href, sizes: "512x512", type: "image/png"} : {src: new URL(station.logo || "./logos/default.webp", location.href).href, type: station.logo?.endsWith(".png") ? "image/png" : "image/webp"}]
       }) : null;
     } catch {}
     for (const [action, handler] of Object.entries({

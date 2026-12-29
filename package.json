@@ -1,1 +1,1 @@
-{"name":"christ-radio","private":true,"type":"module","scripts":{"test":"node --test"}}
+{"name":"christ-radio","private":true,"type":"module","scripts":{"test":"node --test","artwork":"node scripts/generate-artwork.mjs","pretest":"npm run artwork"}}

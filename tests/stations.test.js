@@ -86,3 +86,10 @@ test("district is read from station name or place", () => {
   assert.equal(districtOf({ name: "Radio", location: "Kochi, Kerala" }), "Ernakulam");
   assert.equal(districtOf({ name: "Online", location: "World" }), "");
 });
+
+import { nameKey, isVideo } from "../scripts/discover-stations.mjs";
+test("discovery spots renamed duplicates and TV streams", () => {
+  assert.equal(nameKey("986 FM Malayalam ( Added By Someone)"), nameKey("986 Malayalam Radio"));
+  assert.ok(isVideo({ url_resolved: "https://example.org/x.smil/chunklist.m3u8" }));
+  assert.ok(isVideo({ codec: "AAC,H.264", url_resolved: "https://example.org/a" }));
+});

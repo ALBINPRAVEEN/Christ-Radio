@@ -23,6 +23,8 @@ export function createRadioPlayer({ onChange = () => {}, onPlaying = () => {}, o
   const remaining = document.querySelector("#sleep-remaining");
   const toggleButton = document.querySelector("#toggle-playback");
   let sleepTimeout, sleepInterval, sleepDeadline = 0;
+  const element = document.createElement("audio");
+  let listeners;
   let retryTimer, attempts = 0, skips = 0, offline;
   let station, audio, hls, trigger, timer, generation = 0, volume = 0.7, muted = false;
 
@@ -53,7 +55,8 @@ export function createRadioPlayer({ onChange = () => {}, onPlaying = () => {}, o
     try {
       navigator.mediaSession.metadata = station && typeof MediaMetadata !== "undefined" ? new MediaMetadata({
         title: station.name, artist: "Live Malayalam radio",
-        artwork: [{src: new URL(station.logo || "./logos/default.webp", location.href).href, type: station.logo?.endsWith(".svg") ? "image/svg+xml" : "image/webp"}]
+        // Car screens do not draw SVG, so generated logos fall back to the app icon.
+        artwork: [station.logo?.endsWith(".svg") ? {src: new URL("./icon-512.png", location.href).href, sizes: "512x512", type: "image/png"} : {src: new URL(station.logo || "./logos/default.webp", location.href).href, type: "image/webp"}]
       }) : null;
     } catch {}
     for (const [action, handler] of Object.entries({
@@ -86,8 +89,8 @@ export function createRadioPlayer({ onChange = () => {}, onPlaying = () => {}, o
     if (audio) {
       volume = audio.volume; muted = audio.muted;
       const previous = audio; audio = null;
+      listeners?.abort();
       previous.pause(); previous.removeAttribute("src"); previous.load();
-      container.replaceChildren();
     }
   }
   function close() {
@@ -113,18 +116,20 @@ export function createRadioPlayer({ onChange = () => {}, onPlaying = () => {}, o
     retry.disabled = false;
     if (!source) { message("No secure stream is configured."); return; }
     const version = generation;
-    const current = document.createElement("audio");
+    const current = element;
+    listeners = new AbortController();
+    const on = (type, handler) => current.addEventListener(type, handler, { signal: listeners.signal });
     audio = current;
     current.controls = true; current.preload = "none";
     current.setAttribute("controlslist", "nodownload noplaybackrate");
     current.setAttribute("aria-label", next.name + " live audio");
     current.volume = volume; current.muted = muted;
-    current.addEventListener("volumechange", () => {
+    on("volumechange", () => {
       if (audio !== current) return;
       volume = current.volume; muted = current.muted;
       try { localStorage.setItem(storageKey, JSON.stringify({volume, muted})); } catch {}
     });
-    container.replaceChildren(current);
+    if (current.parentNode !== container) container.replaceChildren(current);
     const active = () => generation === version && audio === current;
     const stopWithError = (text) => {
       if (!active()) return;
@@ -162,18 +167,22 @@ export function createRadioPlayer({ onChange = () => {}, onPlaying = () => {}, o
         } else if (error.name !== "AbortError") stopWithError("This stream could not play. Retry or choose another station.");
       });
     };
-    current.addEventListener("playing", () => { if (active()) { clearTimer(); started = true; attempts = 0; skips = 0; message("Live · Playing"); onPlaying(next.id); } });
+    on("playing", () => { if (active()) { clearTimer(); started = true; attempts = 0; skips = 0; message("Live · Playing"); onPlaying(next.id); } });
     let paused = false, started = false;
-    current.addEventListener("play", () => {
+    on("play", () => {
       if (!active()) return;
-      if (paused) { start(next, control); return; } // rejoin the live broadcast
+      if (paused) { // rejoin the live broadcast on the same element
+        paused = false;
+        if (hls) { if (hls.liveSyncPosition) current.currentTime = hls.liveSyncPosition; }
+        else { current.load(); requestPlayback(); }
+      }
       message("Connecting to live stream…"); arm();
     });
-    current.addEventListener("waiting", () => { if (active() && !current.paused) { message("Buffering live audio…"); arm(); } });
-    current.addEventListener("stalled", () => { if (active() && !current.paused) { message("Waiting for the station…"); arm(); } });
-    current.addEventListener("pause", () => { if (active() && !current.ended && !current.error) { paused = started; clearTimer(); message("Paused · Press Play to resume"); } });
-    current.addEventListener("ended", () => stopWithError("The broadcast has ended. Retry to reconnect."));
-    current.addEventListener("error", () => stopWithError("Station unavailable or unsupported by this browser. Retry to reconnect."));
+    on("waiting", () => { if (active() && !current.paused) { message("Buffering live audio…"); arm(); } });
+    on("stalled", () => { if (active() && !current.paused) { message("Waiting for the station…"); arm(); } });
+    on("pause", () => { if (active() && !current.ended && !current.error) { paused = started; clearTimer(); message("Paused · Press Play to resume"); } });
+    on("ended", () => stopWithError("The broadcast has ended. Retry to reconnect."));
+    on("error", () => stopWithError("Station unavailable or unsupported by this browser. Retry to reconnect."));
     message("Connecting to live stream…"); arm();
     if (!isHls(source) || current.canPlayType("application/vnd.apple.mpegurl")) {
       current.src = source; requestPlayback();

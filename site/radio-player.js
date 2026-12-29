@@ -10,7 +10,7 @@ export function isHls(url) {
   try { return new URL(url).pathname.toLowerCase().endsWith(".m3u8"); }
   catch { return false; }
 }
-export function createRadioPlayer({ onChange = () => {}, onPlaying = () => {}, loadHls } = {}) {
+export function createRadioPlayer({ onChange = () => {}, onPlaying = () => {}, onNavigate = () => {}, storageKey = "radio-volume", loadHls } = {}) {
   const panel = document.querySelector("#radio-player");
   const title = document.querySelector("#player-title");
   const status = document.querySelector("#player-status");
@@ -20,10 +20,60 @@ export function createRadioPlayer({ onChange = () => {}, onPlaying = () => {}, l
   const fallback = document.querySelector("#player-fallback");
   const artwork = document.querySelector("#player-art");
   const sleep = document.querySelector("#sleep-timer");
-  let sleepTimeout;
+  const remaining = document.querySelector("#sleep-remaining");
+  const toggleButton = document.querySelector("#toggle-playback");
+  let sleepTimeout, sleepInterval, sleepDeadline = 0;
   let station, audio, hls, trigger, timer, generation = 0, volume = 0.7, muted = false;
 
-  function message(value) { status.textContent = value; }
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+    if (saved && Number.isFinite(saved.volume)) volume = Math.min(1, Math.max(0, saved.volume));
+    if (saved) muted = saved.muted === true;
+  } catch { /* Storage may be unavailable. */ }
+  function syncControls() {
+    const playing = Boolean(audio && !audio.paused);
+    toggleButton.textContent = playing ? "Ⅱ" : "▶";
+    toggleButton.setAttribute("aria-label", playing ? "Pause playback" : "Resume playback");
+    try { if (navigator.mediaSession) navigator.mediaSession.playbackState = station ? (playing ? "playing" : "paused") : "none"; } catch {}
+  }
+  function message(value) { status.textContent = value; syncControls(); }
+  function updateSleep() {
+    if (!sleepDeadline) { remaining.hidden = true; return; }
+    const seconds = Math.max(0, Math.ceil((sleepDeadline - Date.now()) / 1000));
+    remaining.hidden = false;
+    remaining.textContent = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+  }
+  function clearSleep() {
+    clearTimeout(sleepTimeout); clearInterval(sleepInterval);
+    sleepDeadline = 0; sleep.value = "0"; updateSleep();
+  }
+  function mediaSession() {
+    if (!navigator.mediaSession) return;
+    try {
+      navigator.mediaSession.metadata = station && typeof MediaMetadata !== "undefined" ? new MediaMetadata({
+        title: station.name, artist: "Live Malayalam radio",
+        artwork: [{src: new URL(station.logo || "./logos/default.webp", location.href).href, type:"image/webp"}]
+      }) : null;
+    } catch {}
+    for (const [action, handler] of Object.entries({
+      play: () => { if (audio?.paused || !audio) toggle(); },
+      pause: () => audio?.pause(),
+      stop: close,
+      previoustrack: () => onNavigate(-1),
+      nexttrack: () => onNavigate(1)
+    })) {
+      try { navigator.mediaSession.setActionHandler(action, station ? handler : null); } catch {}
+    }
+    syncControls();
+  }
+  function toggle() {
+    if (!station) return;
+    if (!audio) { start(station, trigger); return; }
+    if (!audio.paused) audio.pause();
+    else audio.play().catch(() => message("Unable to resume. Press Retry to reconnect."));
+  }
+  function toggleMute() { if (audio) audio.muted = !audio.muted; }
+
   function clearTimer() { clearTimeout(timer); }
   function cleanup() {
     generation++;
@@ -40,7 +90,7 @@ export function createRadioPlayer({ onChange = () => {}, onPlaying = () => {}, l
   function close() {
     cleanup();
     station = null; panel.hidden = true;
-    clearTimeout(sleepTimeout); sleep.value = "0";
+    clearSleep(); mediaSession();
     onChange("");
     trigger?.isConnected && trigger.focus();
     trigger = null;
@@ -54,7 +104,7 @@ export function createRadioPlayer({ onChange = () => {}, onPlaying = () => {}, l
     fallback.hidden = !next.url;
     if (next.url) fallback.href = next.url;
     else fallback.removeAttribute("href");
-    onChange(next.id);
+    onChange(next.id); mediaSession();
     retry.disabled = false;
     if (!source) { message("No secure stream is configured."); return; }
     const version = generation;
@@ -64,6 +114,11 @@ export function createRadioPlayer({ onChange = () => {}, onPlaying = () => {}, l
     current.setAttribute("controlslist", "nodownload noplaybackrate");
     current.setAttribute("aria-label", next.name + " live audio");
     current.volume = volume; current.muted = muted;
+    current.addEventListener("volumechange", () => {
+      if (audio !== current) return;
+      volume = current.volume; muted = current.muted;
+      try { localStorage.setItem(storageKey, JSON.stringify({volume, muted})); } catch {}
+    });
     container.replaceChildren(current);
     const active = () => generation === version && audio === current;
     const stopWithError = (text) => {
@@ -112,11 +167,18 @@ export function createRadioPlayer({ onChange = () => {}, onPlaying = () => {}, l
   }
   retry.addEventListener("click", () => { if (station) start(station, trigger); });
   stop.addEventListener("click", close);
+  toggleButton.addEventListener("click", toggle);
   sleep.addEventListener("change", () => {
-    clearTimeout(sleepTimeout);
     const minutes = Number(sleep.value);
-    if ([15,30,60].includes(minutes)) sleepTimeout = setTimeout(close, minutes * 60000);
+    clearSleep();
+    if (![15,30,45,60,90,120].includes(minutes)) return;
+    sleep.value = String(minutes);
+    sleepDeadline = Date.now() + minutes * 60000;
+    sleepTimeout = setTimeout(close, minutes * 60000);
+    sleepInterval = setInterval(updateSleep, 1000);
+    updateSleep();
   });
-  window.addEventListener("pagehide", cleanup);
-  return { play: start, stop: close, get activeId() { return station?.id || ""; } };
+  window.addEventListener("pagehide", () => { cleanup(); clearSleep(); });
+  window.addEventListener("pageshow", event => { if (event.persisted && station) message("Paused · Press Play to reconnect"); });
+  return { play: start, stop: close, toggle, toggleMute, get activeId() { return station?.id || ""; } };
 }

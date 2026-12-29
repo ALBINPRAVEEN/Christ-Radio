@@ -91,6 +91,7 @@ export function filterStations(items, query, filter, favorites, recent = [], lan
     return matches && (language === "all" || station.language === language) && [station.name, station.language, station.location, station.type].join(" ").toLowerCase().includes(term);
   });
   if (sort === "name") result.sort((a,b) => a.name.localeCompare(b.name));
-  else if (filter === "recent") result.sort((a,b) => recent.indexOf(a.id) - recent.indexOf(b.id));
+  else if (sort === "saved") result.sort((a,b) => Number(favorites.includes(b.id)) - Number(favorites.includes(a.id)));
+  else if (sort === "recently" || filter === "recent") result.sort((a,b) => (recent.includes(a.id) ? recent.indexOf(a.id) : Infinity) - (recent.includes(b.id) ? recent.indexOf(b.id) : Infinity));
   return result;
 }

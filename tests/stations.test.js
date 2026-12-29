@@ -40,3 +40,13 @@ test("source validation rejects mixed content, credentials and script URLs", () 
 test("recent stations and alphabetic sorting",()=>{const ids=[stations[1].id,stations[0].id];assert.deepEqual(filterStations(stations,"","recent",[],ids).map(x=>x.id),ids);const sorted=filterStations(stations,"","all",[],[],"all","name").map(x=>x.name);assert.deepEqual(sorted,[...sorted].sort((a,b)=>a.localeCompare(b)));});
 
 test("Christ Radio includes Malayalam stations only",()=>assert.ok(stations.every(s=>s.language==="Malayalam")));
+
+test("favorite and recently listened sorting preserves the full matching catalog", () => {
+  const ids = [stations[2].id, stations[0].id];
+  const saved = filterStations(stations, "", "all", ids, [], "all", "saved");
+  assert.equal(saved.length, stations.length);
+  assert(saved.slice(0,2).every(s => ids.includes(s.id)));
+  const recent = filterStations(stations, "", "all", [], ids, "all", "recently");
+  assert.deepEqual(recent.slice(0,2).map(s => s.id), ids);
+  assert.equal(recent.length, stations.length);
+});

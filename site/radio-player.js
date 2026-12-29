@@ -25,7 +25,7 @@ export function createRadioPlayer({ onChange = () => {}, onPlaying = () => {}, o
   let sleepTimeout, sleepInterval, sleepDeadline = 0;
   const element = document.createElement("audio");
   let listeners;
-  let retryTimer, attempts = 0, skips = 0, offline;
+  let retryTimer, stableTimer, attempts = 0, sourceIndex = 0, skips = 0, offline;
   let station, audio, hls, trigger, timer, generation = 0, volume = 0.7, muted = false;
 
   try {
@@ -81,11 +81,12 @@ export function createRadioPlayer({ onChange = () => {}, onPlaying = () => {}, o
   }
   function toggleMute() { if (audio) audio.muted = !audio.muted; }
 
-  function clearTimer() { clearTimeout(timer); }
+  function clearTimer() { clearTimeout(timer); timer = undefined; }
   function cleanup() {
     generation++;
     clearTimer();
     clearTimeout(retryTimer);
+    clearTimeout(stableTimer);
     offline?.abort();
     hls?.destroy();
     hls = null;
@@ -106,10 +107,11 @@ export function createRadioPlayer({ onChange = () => {}, onPlaying = () => {}, o
   }
   function start(next, control, automatic = false) {
     cleanup();
-    if (!automatic) attempts = 0;
+    if (!automatic) { attempts = 0; sourceIndex = 0; }
     station = next; trigger = control;
-    const sources = [next.stream, ...(next.backups || [])].map(secureStream).filter(Boolean);
-    const source = sources[attempts % (sources.length || 1)] || "";
+    const sources = [...new Set([next.stream, ...(next.backups || [])].map(secureStream).filter(Boolean))];
+    const source = sources[sourceIndex % (sources.length || 1)] || "";
+    const maxRetries = Math.max(3, sources.length - 1);
     panel.hidden = false; title.textContent = next.name;
     let dataSaver = false;
     try { dataSaver = localStorage.getItem("radio-data-saver") === "1"; } catch {}
@@ -149,20 +151,20 @@ export function createRadioPlayer({ onChange = () => {}, onPlaying = () => {}, o
         window.addEventListener("online", () => start(next, control), { once: true, signal: offline.signal });
         return;
       }
-      if (attempts >= 3) {
+      if (attempts >= maxRetries) {
         message(text + " Press ⏭ for the next station.");
         let auto = false;
         try { auto = localStorage.getItem("radio-auto-next") === "1"; } catch {}
         if (auto && skips < 3) { skips++; onNavigate(1); }
         return;
       }
-      attempts++;
-      message(`Reconnecting (${attempts}/3)…`);
+      attempts++; sourceIndex++;
+      message(`Trying ${sources.length > 1 ? "another stream" : "to reconnect"} (${attempts}/${maxRetries})…`);
       retryTimer = setTimeout(() => start(next, control, true), attempts * 2000);
     };
     const arm = () => {
-      clearTimer();
-      timer = setTimeout(() => stopWithError("Stream did not respond. Retry or choose another station."), 18000);
+      if (timer !== undefined) return;
+      timer = setTimeout(() => stopWithError("Stream did not respond. Retry or choose another station."), 15000);
     };
     const requestPlayback = () => {
       if (!active()) return;
@@ -173,7 +175,7 @@ export function createRadioPlayer({ onChange = () => {}, onPlaying = () => {}, o
         } else if (error.name !== "AbortError") stopWithError("This stream could not play. Retry or choose another station.");
       });
     };
-    on("playing", () => { if (active()) { clearTimer(); const first = !started; started = true; attempts = 0; skips = 0; message("Live · Playing"); if (first) onPlaying(next.id); } });
+    on("playing", () => { if (active()) { clearTimer(); const first = !started; started = true; clearTimeout(stableTimer); stableTimer = setTimeout(() => { if (active() && !current.paused) { attempts = 0; skips = 0; } }, 30000); message("Live · Playing"); if (first) onPlaying(next.id); } });
     let paused = false, started = false;
     on("play", () => {
       if (!active()) return;
@@ -184,9 +186,9 @@ export function createRadioPlayer({ onChange = () => {}, onPlaying = () => {}, o
       }
       message("Connecting to live stream…"); arm();
     });
-    on("waiting", () => { if (active() && !current.paused) { message("Buffering live audio…"); arm(); } });
-    on("stalled", () => { if (active() && !current.paused) { message("Waiting for the station…"); arm(); } });
-    on("pause", () => { if (active() && !current.ended && !current.error) { paused = started; clearTimer(); message("Paused · Press Play to resume"); } });
+    on("waiting", () => { if (active() && !current.paused) { clearTimeout(stableTimer); message("Buffering live audio…"); arm(); } });
+    on("stalled", () => { if (active() && !current.paused) { clearTimeout(stableTimer); message("Waiting for the station…"); arm(); } });
+    on("pause", () => { if (active() && !current.ended && !current.error) { paused = started; clearTimer(); clearTimeout(stableTimer); message("Paused · Press Play to resume"); } });
     on("ended", () => stopWithError("The broadcast has ended. Retry to reconnect."));
     on("error", () => stopWithError("Station unavailable or unsupported by this browser. Retry to reconnect."));
     message("Connecting to live stream…"); arm();

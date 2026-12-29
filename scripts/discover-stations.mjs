@@ -1,5 +1,5 @@
 // Finds Malayalam-only station candidates and replacement streams using directory health metadata and HEAD requests.
-// Nothing goes live until the resulting pull request is merged.
+// Automated updates are based on directory metadata; no audio is downloaded.
 import { writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { isIP } from "node:net";
@@ -22,24 +22,38 @@ export function publicHttps(value){
     return url.protocol==="https:" && !url.username && !url.password && !url.hash && !isIP(host) && host.includes(".") && !/\.(?:local|localhost|internal)$/.test(host);
   }catch{return false;}
 }
+// Prefer a stable broadcaster URL over a resolved, potentially signed redirect.
+export function stableStream(s) {
+  for (const raw of [s.url_resolved, s.url]) {
+    if (!publicHttps(raw)) continue;
+    const u = new URL(raw);
+    if ([...u.searchParams.keys()].some(k => /token|auth|signature|expires|expiry|session|^sig$|^hdnea$|^key$/i.test(k))) continue;
+    if (/\.pls$|\.m3u$/i.test(u.pathname)) continue;
+    if (CHRISTIAN_ONLY && /\.m3u8/i.test(u.pathname)) continue;
+    return u.href;
+  }
+  return "";
+}
 export const usable = s => isMalayalam(s) && !isVideo(s) && (!CHRISTIAN_ONLY || isChristian(s)) &&
-  publicHttps(s.url_resolved) && !(CHRISTIAN_ONLY && /\.m3u8/i.test(s.url_resolved));
+  Boolean(stableStream(s));
 
 export async function planDiscovery(listed, items, priorDiscovered=[], priorBackups={}, check=checkStreamHeaders) {
-  listed=listed.filter(s=>usable(s)&&directoryReportsAvailable(s));
+  listed=listed.filter(s=>usable(s)&&directoryReportsAvailable(s)).map(s=>({...s,url_resolved:stableStream(s)}));
   const bare = url => url.split("?")[0];
+  const hasVolatileQuery = url => { try { return [...new URL(url).searchParams.keys()].some(k => /token|auth|signature|expires|expiry|session|^sig$|^hdnea$|^key$/i.test(k)); } catch { return false; } };
   const known = new Set(items.flatMap(s => [s.stream, ...(s.backups || [])]).map(bare));
   const byName = new Map(items.map(s => [nameKey(s.name), s]));
   const nextBackups = { ...priorBackups }, added = [], report = [];
 
   for (const station of items) {
     const status=await check(station.stream);
-    if (status === "ready") continue;
+    if (status === "ready" && !hasVolatileQuery(station.stream)) continue;
     report.push(`- Header check ${status}: ${station.name}`);
-    for (const c of listed.filter(c => nameKey(c.name) === nameKey(station.name) && !known.has(bare(c.url_resolved)))) {
-      nextBackups[station.id] = [...(priorBackups[station.id] || []), c.url_resolved];
+    for (const c of listed.filter(c => nameKey(c.name) === nameKey(station.name) && (!known.has(bare(c.url_resolved)) || (hasVolatileQuery(station.stream) && bare(station.stream) === bare(c.url_resolved) && !(station.backups || []).includes(c.url_resolved))))) {
+      if ((nextBackups[station.id] || []).length >= 5) break;
+      nextBackups[station.id] = [...(nextBackups[station.id] || []), c.url_resolved];
       known.add(bare(c.url_resolved));
-      report.push(`  - Directory backup candidate (verify playback): ${c.url_resolved}`);
+      report.push(`  - Directory-reported backup candidate: ${c.url_resolved}`);
       break;
     }
   }
@@ -52,7 +66,7 @@ export async function planDiscovery(listed, items, priorDiscovered=[], priorBack
     byName.set(key, c); known.add(bare(c.url_resolved));
     added.push({ id, name, stream: c.url_resolved, logo: generatedArtworkPath(id),
       ...(publicHttps(c.homepage) ? { url: c.homepage } : {}), location: clean(c.state) || "Online" });
-    report.push(`- New: ${name} (${c.url_resolved}) — directory reported available; generated artwork; review language and playback.`);
+    report.push(`- New: ${name} (${c.url_resolved}) — directory reported available; generated artwork; directory language and availability metadata.`);
   }
   const next = { discovered: [...priorDiscovered, ...added], backups: nextBackups };
   return {next,report,added};
@@ -64,7 +78,7 @@ async function main() {
   const {next,report,added}=await planDiscovery(await res.json(),stations,discovered,backups);
   if (added.length || JSON.stringify(next.backups) !== JSON.stringify(backups)) {
     await writeFile(new URL("../site/discovered.js", import.meta.url),
-      `// Written by scripts/discover-stations.mjs. Review before merging.\nexport const discovered = ${JSON.stringify(next.discovered, null, 2)};\nexport const backups = ${JSON.stringify(next.backups, null, 2)};\n`);
+      `// Written by scripts/discover-stations.mjs. Automatically maintained from directory metadata.\nexport const discovered = ${JSON.stringify(next.discovered, null, 2)};\nexport const backups = ${JSON.stringify(next.backups, null, 2)};\n`);
   }
   console.log(report.join("\n") || "No changes.");
 }

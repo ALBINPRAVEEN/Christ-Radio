@@ -1,4 +1,6 @@
 import { stations, filterStations } from "./stations.js";
+import { createRadioPlayer } from "./radio-player.js";
+const radio = createRadioPlayer({onChange: active => { for (const button of document.querySelectorAll("[data-play]")) button.setAttribute("aria-pressed", String(button.dataset.play === active)); }});
 
 const storageKey = "christ-radio-favorites-v1";
 const search = document.querySelector("#search");
@@ -43,9 +45,21 @@ function card(station) {
   link.href = station.url;
   link.target = "_blank";
   link.rel = "noopener noreferrer";
-  link.setAttribute("aria-label", `Open ${station.name} on its broadcaster website`);
-  node.append(top, name, location, meta, link);
+  link.setAttribute("aria-label", `Open ${station.name} station information`);
+  node.append(top, name, location, meta);
+  addPlay(node, station, link);
   return node;
+}
+function addPlay(node, station, link) {
+  const play = el("button", "station-play", "▶ Play live");
+  play.type = "button";
+  play.dataset.play = station.id;
+  play.setAttribute("aria-label", "Play " + station.name);
+  play.setAttribute("aria-pressed", String(radio.activeId === station.id));
+  play.addEventListener("click", () => radio.play(station, play));
+  link.classList.add("station-external");
+  link.textContent = "Station info ↗";
+  node.append(play, link);
 }
 function render(focusId) {
   const filtered = filterStations(stations, search.value, activeFilter, favorites);

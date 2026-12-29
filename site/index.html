@@ -4,8 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#211b31">
-  <meta name="description" content="Find Malayalam Christian radio and ministry broadcasts. Visit official broadcaster pages and save your favorites.">
+  <meta name="description" content="Find Malayalam Christian radio and ministry broadcasts. Listen live in your browser and save your favorites.">
   <title>Christ Radio | Alby</title>
+  
   <link rel="icon" href="./favicon.ico">
   <link rel="stylesheet" href="./styles.css">
   <script type="module" src="./app.js"></script>
@@ -21,7 +22,7 @@
         <p class="eyebrow">CHRISTIAN MALAYALAM RADIO</p>
         <h1 lang="ml">പ്രത്യാശയുടെ ശബ്ദം</h1>
         <h2>A moment of faith and hope.</h2>
-        <p>Explore Malayalam Christian worship, prayer and spiritual broadcasts. Visit official ministry websites to listen where available.</p>
+        <p>Explore Malayalam Christian worship, prayer and spiritual broadcasts. Listen live directly in your browser and save your favorite stations.</p>
         <a class="hero-cta" href="#stations">Explore stations <span aria-hidden="true">↓</span></a>
       </div>
       <div class="hero-art" aria-hidden="true">
@@ -43,6 +44,13 @@
       <noscript><p>Enable JavaScript for search and favorites. Visit <a href="https://ephphatharadio.com/">Ephphatha Radio</a> or <a href="https://www.shalommedia.org/radiowind/">Radio Wind</a> directly.</p></noscript>
     </section>
   </main>
+  <section id="radio-player" class="live-player" hidden aria-label="Live radio player">
+    <div class="live-inner">
+      <div class="live-station"><span class="live-indicator" aria-hidden="true">◉</span><div><h2 id="player-title"></h2><p id="player-status" role="status" aria-live="polite"></p></div></div>
+      <div id="player-audio" class="live-audio"></div>
+      <div class="live-actions"><button type="button" id="retry-player">Retry</button><button type="button" id="close-player">Stop</button><a id="player-fallback" target="_blank" rel="noopener noreferrer">Station info ↗</a></div>
+    </div>
+  </section>
   <footer>Built by <a href="https://albinpraveen.com/">Albin Praveen</a><span>Playback and availability are managed by the broadcasters.</span><a href="https://github.com/ALBINPRAVEEN/Christ-Radio">Source code ↗</a></footer>
 </body>
 </html>

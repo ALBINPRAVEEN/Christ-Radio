@@ -19,3 +19,14 @@ export function buildIcs(name, time, url, now) {
     `SUMMARY:Listen to ${name}`, `URL:${url}`, "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Radio time", "TRIGGER:PT0M", "END:VALARM",
     "END:VEVENT", "END:VCALENDAR", ""].join("\r\n");
 }
+
+export const districts = ["Thiruvananthapuram", "Kollam", "Pathanamthitta", "Alappuzha", "Kottayam", "Idukki", "Ernakulam", "Thrissur", "Palakkad", "Malappuram", "Kozhikode", "Wayanad", "Kannur", "Kasaragod"];
+const aliases = { Ernakulam: ["kochi"], Kozhikode: ["calicut"], Malappuram: ["manjeri", "tirur"], Idukki: ["devikulam"], Thiruvananthapuram: ["ananthapuri"], Kannur: ["kannur"] };
+export function districtOf(station) {
+  const text = `${station.name} ${station.location}`.toLowerCase();
+  return districts.find(d => [d.toLowerCase(), ...(aliases[d] || [])].some(word => text.includes(word))) || "";
+}
+export function reportUrl(repo, kind, station) {
+  const title = kind === "report" ? `Broken station: ${station}` : "Station request (Malayalam only): ";
+  return `https://github.com/ALBINPRAVEEN/${repo}/issues/new?title=${encodeURIComponent(title)}`;
+}

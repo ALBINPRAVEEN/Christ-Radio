@@ -14,4 +14,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node scripts/check-streams.mjs
+      - uses: actions/cache@v4
+        with:
+          path: health.json
+          key: health-${{ github.run_id }}
+          restore-keys: health-
+      - run: node scripts/check-streams.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash

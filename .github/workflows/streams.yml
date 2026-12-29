@@ -1,7 +1,7 @@
 name: Stream check
 on:
   schedule:
-    - cron: "17 9 * * *"
+    - cron: "43 * * * *"
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,5 +19,7 @@ jobs:
           path: health.json
           key: health-${{ github.run_id }}
           restore-keys: health-
-      - run: node scripts/check-streams.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: |
+          set -o pipefail
+          node scripts/check-streams.mjs | tee -a "$GITHUB_STEP_SUMMARY"
         shell: bash

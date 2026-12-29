@@ -1,14 +1,14 @@
 name: Station discovery
 on:
   schedule:
-    - cron: "23 10 * * *"
+    - cron: "13 * * * *"
   workflow_dispatch:
 permissions:
   contents: write
-  pull-requests: write
 concurrency: station-discovery
 jobs:
   discover:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -16,18 +16,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node scripts/discover-stations.mjs | tee report.md
+      - run: |
+          set -o pipefail
+          node scripts/discover-stations.mjs | tee report.md
       - run: cat report.md >> "$GITHUB_STEP_SUMMARY"
-      - name: Open or update the pull request
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Validate and publish approved station updates
         run: |
           git diff --quiet -- site/discovered.js && exit 0
           npm test
           git config user.name "station-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git switch -c auto/stations
           git commit -m "Update discovered Malayalam stations" site/discovered.js
-          git push --force origin auto/stations
-          [ -n "$(gh pr list --head auto/stations --json number --jq '.[0].number')" ] ||
-            gh pr create --base main --head auto/stations --title "New or replacement stations" --body-file report.md
+          # Fast-forward only; never overwrite concurrent changes on main.
+          git push origin HEAD:main

@@ -71,3 +71,18 @@ test("library helpers", () => {
   assert.match(ics, /DTSTART:20261229T073000\r\n/);
   assert.match(ics, /DTSTAMP:20261229T120000Z/);
 });
+
+import { isMalayalam, usable } from "../scripts/discover-stations.mjs";
+import { districtOf } from "../site/library.js";
+test("discovery accepts Malayalam-only stations", () => {
+  assert.ok(isMalayalam({ language: "Malayalam" }));
+  for (const language of ["malayalam,tamil", "hindi", "", undefined]) assert.equal(isMalayalam({ language }), false);
+  const base = { name: "Jesus Radio", tags: "", url_resolved: "https://example.org/a" };
+  assert.ok(usable({ ...base, language: "malayalam" }));
+  assert.equal(usable({ ...base, language: "tamil" }), false);
+  assert.equal(usable({ ...base, language: "malayalam", url_resolved: "http://example.org/a" }), false);
+});
+test("district is read from station name or place", () => {
+  assert.equal(districtOf({ name: "Radio", location: "Kochi, Kerala" }), "Ernakulam");
+  assert.equal(districtOf({ name: "Online", location: "World" }), "");
+});

@@ -1,3 +1,4 @@
+import { discovered, backups } from "./discovered.js";
 export const stations = [
   {
     "id": "ephphatha",
@@ -90,6 +91,10 @@ export const stations = [
     "nameMl": "മേരി മാതാ റേഡിയോ"
   }
 ];
+// Stations and backup streams added through the discovery pull request.
+for (const s of discovered) if (!stations.some(x => x.id === s.id)) stations.push({ nameMl: s.name, color: "teal", logo: "./logos/default.webp", category: "worship", type: "Christian radio", language: "Malayalam", ...s });
+for (const s of stations) if (backups[s.id]) s.backups = backups[s.id];
+
 
 export function filterStations(items, query, filter, favorites, recent = [], language = "all", sort = "featured") {
   const term = query.trim().toLowerCase();

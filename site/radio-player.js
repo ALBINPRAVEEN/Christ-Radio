@@ -1,5 +1,5 @@
 // Playback uses the browser's media element and the original broadcaster stream.
-// No media is fetched until the listener chooses Play. No app-side proxy.
+// Playback is triggered by Play or a direct shared-station link. No app-side proxy.
 export function secureStream(value) {
   try {
     const url = new URL(value);
@@ -39,7 +39,10 @@ export function createRadioPlayer({ onChange = () => {}, onPlaying = () => {}, o
     toggleButton.setAttribute("aria-label", playing ? "Pause playback" : "Resume playback");
     try { if (navigator.mediaSession) navigator.mediaSession.playbackState = station ? (playing ? "playing" : "paused") : "none"; } catch {}
   }
-  function message(value) { status.textContent = value; syncControls(); }
+  function message(value) {
+    status.textContent = value; syncControls();
+    document.dispatchEvent(new CustomEvent("radio-status", {detail:{id:station?.id||"",message:value,playing:Boolean(audio&&!audio.paused)}}));
+  }
   function updateSleep() {
     if (!sleepDeadline) { remaining.hidden = true; return; }
     const seconds = Math.max(0, Math.ceil((sleepDeadline - Date.now()) / 1000));
@@ -74,7 +77,7 @@ export function createRadioPlayer({ onChange = () => {}, onPlaying = () => {}, o
     if (!station) return;
     if (!audio) { start(station, trigger); return; }
     if (!audio.paused) audio.pause();
-    else audio.play().catch(() => message("Unable to resume. Press Retry to reconnect."));
+    else audio.play().catch(error => message(error.name === "NotAllowedError" ? "Autoplay is blocked by your browser. Press Play to listen." : "Unable to resume. Press Retry to reconnect."));
   }
   function toggleMute() { if (audio) audio.muted = !audio.muted; }
 
@@ -108,7 +111,10 @@ export function createRadioPlayer({ onChange = () => {}, onPlaying = () => {}, o
     const sources = [next.stream, ...(next.backups || [])].map(secureStream).filter(Boolean);
     const source = sources[attempts % (sources.length || 1)] || "";
     panel.hidden = false; title.textContent = next.name;
-    artwork.src = next.logo || "./logos/default.webp";
+    let dataSaver = false;
+    try { dataSaver = localStorage.getItem("radio-data-saver") === "1"; } catch {}
+    if (!dataSaver) artwork.src = next.logo || "./logos/default.webp";
+    else artwork.removeAttribute("src");
     fallback.hidden = !next.url;
     if (next.url) fallback.href = next.url;
     else fallback.removeAttribute("href");
@@ -163,11 +169,11 @@ export function createRadioPlayer({ onChange = () => {}, onPlaying = () => {}, o
       current.play().catch(error => {
         if (!active()) return;
         if (error.name === "NotAllowedError") {
-          clearTimer(); message("Press Play in the audio controls to listen."); 
+          clearTimer(); message("Autoplay is blocked by your browser. Press Play to listen."); 
         } else if (error.name !== "AbortError") stopWithError("This stream could not play. Retry or choose another station.");
       });
     };
-    on("playing", () => { if (active()) { clearTimer(); started = true; attempts = 0; skips = 0; message("Live · Playing"); onPlaying(next.id); } });
+    on("playing", () => { if (active()) { clearTimer(); const first = !started; started = true; attempts = 0; skips = 0; message("Live · Playing"); if (first) onPlaying(next.id); } });
     let paused = false, started = false;
     on("play", () => {
       if (!active()) return;

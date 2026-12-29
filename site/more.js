@@ -40,12 +40,14 @@ function renderStats() {
 }
 setInterval(() => {
   const audio = document.querySelector("#player-audio audio");
-  if (!audio || audio.paused || !current) return;
+  if (!audio || audio.paused || audio.readyState < 2 || !current) return;
   const seconds = read("-seconds", {}); seconds[current] = (seconds[current] || 0) + 15; write("-seconds", seconds); renderStats();
 }, 15000);
 
 // Data saver: skips station artwork and song-title lookups
-const saver = el("input", { type: "checkbox", checked: localStorage.getItem("radio-data-saver") === "1" });
+let dataSaver=false;
+try{dataSaver=localStorage.getItem("radio-data-saver")==="1";}catch{}
+const saver = el("input", { type: "checkbox", checked:dataSaver });
 saver.onchange = () => { try { localStorage.setItem("radio-data-saver", saver.checked ? "1" : "0"); } catch {} location.reload(); };
 document.body.classList.toggle("data-saver", saver.checked);
 
@@ -53,7 +55,12 @@ const links = el("p", {},
   el("a", { textContent: "Report this station", target: "_blank", rel: "noopener noreferrer", onclick() { this.href = reportUrl(repo, "report", find(current)?.name || "(name)"); }, href: reportUrl(repo, "report", "(name)") }), " · ",
   el("a", { textContent: "Request a station", target: "_blank", rel: "noopener noreferrer", href: reportUrl(repo, "request") }));
 tools.append(el("h2", { textContent: "My collections" }), list, el("div", { className: "tool-row" }, nameInput, create), stats,
-  el("label", {}, saver, " Data saver (no artwork or song titles)"), links);
+  button("Reset listening statistics", () => {
+    if (!window.confirm("Reset listening time and most-played statistics on this device? Favorites and presets will be kept.")) return;
+    write("-seconds",{});write("-play-counts",{});renderStats();
+    document.dispatchEvent(new CustomEvent("statistics-reset"));
+  }),
+  el("label", {}, saver, " Data saver (no station artwork or song titles)"), links);
 renderCollections(); renderStats();
 
 // QR code for the share link

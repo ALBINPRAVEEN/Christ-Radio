@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-app="christ">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -23,10 +23,12 @@
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="https://albinpraveen.com/" aria-label="Albin Praveen portfolio"><span class="brand-icon" aria-hidden="true">✝</span><span>Christ Radio<small>BY ALBY</small></span></a>
-    <a class="portfolio-link" href="https://albinpraveen.com/">Portfolio <span aria-hidden="true">↗</span></a>
+    <a class="brand" href="https://albinpraveen.com/" aria-label="Albin Praveen portfolio"><span class="brand-mark" aria-hidden="true"><img src="./brand-light.png" class="brand-logo light-logo" alt="" width="48" height="48"><img src="./brand-dark.png" class="brand-logo dark-logo" alt="" width="48" height="48"></span><span>Christ Radio<small>BY ALBY</small></span></a>
+    <div class="header-tools"><a class="portfolio-link" href="https://albinpraveen.com/">Portfolio</a></div>
   </header>
   <main>
+    <p id="connection-banner" class="connection-banner" role="status" hidden>You're offline. Your station list is available, but live radio needs an internet connection.</p>
+    <section id="shared-station" class="shared-station" hidden aria-label="Shared station"><div><strong id="shared-title"></strong><p id="shared-status" role="status">Opening live radio…</p></div><button type="button" class="utility" id="play-shared">▶ Play now</button><button type="button" class="utility" id="dismiss-shared" aria-label="Dismiss shared station">✕</button></section>
     <section class="hero">
       <div>
         <p class="eyebrow">MALAYALAM CHRISTIAN RADIO</p>
@@ -42,7 +44,11 @@
     </section>
     <section class="quick-listen" aria-label="Your listening library">
       <div><h2>Pick up where you left off</h2><p id="library-summary">Your listening history stays on this device.</p></div>
-      <div class="quick-buttons"><button class="utility" id="resume-last" hidden type="button">▶ Resume last station</button><button class="utility" id="open-favorites" type="button">♡ My favorites</button><button class="utility" id="open-help" type="button">Shortcuts &amp; help</button></div>
+      <div class="quick-buttons"><button class="utility" id="resume-last" hidden type="button">▶ Resume last station</button><button class="utility" id="open-favorites" type="button">♡ My favorites</button><button class="utility" id="open-install" type="button">Install app</button><button class="utility" id="open-help" type="button">Shortcuts &amp; help</button></div>
+    </section>
+    <section class="presets-panel" aria-labelledby="presets-title">
+      <div class="preset-heading"><div><h2 id="presets-title">Station presets</h2><p id="presets-caption"></p></div><button class="utility" id="edit-presets" type="button">Edit presets</button></div>
+      <div id="preset-buttons" class="preset-buttons"></div>
     </section>
     <section id="stations" class="station-section">
       <div class="section-title"><div><h2>Find your station</h2><p id="count" aria-live="polite"></p></div>
@@ -65,7 +71,7 @@
         <button class="utility" id="clear-filters" type="button" hidden>Clear filters</button>
         <button class="utility" id="clear-history" type="button" hidden>Clear history</button>
       </div>
-      <div id="shared-station" class="shared-station" hidden><div><strong id="shared-title"></strong><p>Shared live station · Press Play to listen.</p></div><button type="button" class="utility" id="play-shared">▶ Play</button><button type="button" class="utility" id="dismiss-shared" aria-label="Dismiss shared station">✕</button></div>
+      
       <div class="station-grid" id="station-grid"></div>
       <noscript><p>Enable JavaScript for search and favorites. Visit <a href="https://ephphatharadio.com/">Ephphatha Radio</a> or <a href="https://www.shalommedia.org/radiowind/">Radio Wind</a> directly.</p></noscript>
     </section>
@@ -83,12 +89,14 @@
         </div>
         <div id="player-audio" class="live-audio"></div>
       </div>
-      <div class="live-actions"><label class="sleep-control" title="Stop playback after a set time"><span>Sleep timer</span><select id="sleep-timer" aria-label="Sleep timer"><option value="0">Off</option><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">60 min</option><option value="90">90 min</option><option value="120">120 min</option></select><span id="sleep-remaining" class="sleep-remaining" hidden></span></label><button type="button" id="share-player">Share</button><button type="button" id="retry-player">Retry</button><button type="button" id="close-player">Stop</button><a id="player-fallback" target="_blank" rel="noopener noreferrer">Station info ↗</a></div>
+      <div class="live-actions"><label class="sleep-control" title="Stop playback after a set time"><span>Sleep timer</span><select id="sleep-timer" aria-label="Sleep timer"><option value="0">Off</option><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">60 min</option><option value="90">90 min</option><option value="120">120 min</option></select><span id="sleep-remaining" class="sleep-remaining" hidden></span></label><button type="button" id="share-player">Share</button><button type="button" id="player-preset">Preset</button><button type="button" id="retry-player">Retry</button><button type="button" id="close-player">Stop</button><a id="player-fallback" target="_blank" rel="noopener noreferrer">Station info ↗</a></div>
     </div>
   </section>
-  <dialog id="radio-help" class="radio-dialog"><h2>Listening controls</h2><p>Use your browser’s audio controls or these keyboard shortcuts when you are not typing in a field.</p><dl><dt>Space</dt><dd>Play / pause</dd><dt>Alt + ← / →</dt><dd>Previous / next station</dd><dt>M</dt><dd>Mute / unmute</dd><dt>/</dt><dd>Focus station search</dd></dl><p>Your favorites, listening history, layout and volume are saved locally. Shared station links never autoplay.</p><form method="dialog"><button class="utility">Done</button></form></dialog>
-  <dialog id="share-dialog" class="radio-dialog"><h2>Share station</h2><p>Send a link directly to this station.</p><input id="share-url" type="url" readonly aria-label="Station link"><div class="dialog-actions"><button id="copy-link" class="utility" type="button">Copy link</button><form method="dialog"><button class="utility">Done</button></form></div><p role="status" id="share-status"></p></dialog>
+  <dialog id="radio-help" class="radio-dialog"><h2>Listening controls</h2><p>Use your browser’s audio controls or these keyboard shortcuts when you are not typing in a field.</p><dl><dt>Space</dt><dd>Play / pause</dd><dt>Alt + ← / →</dt><dd>Previous / next station</dd><dt>M</dt><dd>Mute / unmute</dd><dt>/</dt><dd>Focus station search</dd><dt>1–6</dt><dd>Play a saved preset</dd></dl><p>Your favorites, listening history, layout and volume are saved locally. Shared station links open their live player and will play automatically where your browser permits it. Press Play if your browser requires a tap.</p><form method="dialog"><button class="utility">Done</button></form></dialog>
+  <dialog id="share-dialog" class="radio-dialog"><h2>Share station</h2><p>Share a direct link that starts the selected station when the browser allows autoplay.</p><input id="share-url" type="url" readonly aria-label="Station link"><div class="dialog-actions"><button id="copy-link" class="utility" type="button">Copy link</button><form method="dialog"><button class="utility">Done</button></form></div><p role="status" id="share-status"></p></dialog>
   <dialog id="history-dialog" class="radio-dialog"><h2>Clear listening history?</h2><p>This clears history on this device. Your favorites will stay saved.</p><form method="dialog" class="dialog-actions"><button class="utility" value="cancel">Cancel</button><button class="utility" value="clear">Clear history</button></form></dialog>
+  <dialog id="preset-dialog" class="radio-dialog" aria-labelledby="preset-dialog-title"><h2 id="preset-dialog-title">My station presets</h2><p>Assign up to six stations to numbered shortcuts. Changes are saved on this device.</p><form id="preset-form"><div id="preset-fields" class="preset-fields"></div><div class="dialog-actions"><button class="utility" id="save-presets" type="submit">Save presets</button><button class="utility" id="cancel-presets" type="button">Cancel</button></div></form></dialog>
+  <dialog id="install-dialog" class="radio-dialog" aria-labelledby="install-title"><h2 id="install-title">Install this radio app</h2><p>Keep radio one tap away. Use your browser’s install or Add to Home Screen option.</p><ul class="install-steps"><li><strong>Android / Chrome:</strong> open the menu and choose Install app or Add to Home screen.</li><li><strong>iPhone / iPad:</strong> open in Safari, tap Share, then Add to Home Screen.</li><li><strong>Desktop:</strong> choose Install in Chrome or Edge when available.</li></ul><p>Saved stations are accessible offline. Live playback requires an internet connection.</p><form method="dialog"><button class="utility">Done</button></form></dialog>
   <footer>Built by <a href="https://albinpraveen.com/">Albin Praveen</a><span>Playback and availability are managed by the broadcasters.</span><a href="https://github.com/ALBINPRAVEEN/Christ-Radio">Source code ↗</a></footer>
 </body>
 </html>

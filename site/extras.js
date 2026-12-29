@@ -33,6 +33,7 @@ document.addEventListener("station-playing", event => {
   write(countsKey, counts); renderPicks();
 });
 renderPicks();
+document.addEventListener("statistics-reset",renderPicks);
 
 // Car mode: large controls, screen kept awake where the browser allows it.
 let lock;
@@ -78,8 +79,3 @@ document.querySelector("main").append(tools);
 if (navigator.share) {
   $("copy-link").before(button("Share via…", () => navigator.share({ title: document.title, url: $("share-url").value }).catch(() => {})));
 }
-window.addEventListener("beforeinstallprompt", event => {
-  event.preventDefault();
-  const install = button("Install app", () => { event.prompt(); install.remove(); }, "utility");
-  document.querySelector(".topbar").append(install);
-});

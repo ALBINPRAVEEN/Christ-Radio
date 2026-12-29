@@ -16,3 +16,11 @@ Run `npm test` to validate source URLs, search, filters and favorites. Serve the
 Tests use synthetic silence only, not live broadcasts. Current live broadcaster availability is not guaranteed.
 
 Originally created by Albin Praveen.
+
+### Listening tools
+
+- Grid and list layouts, sorting by favorites or listening history, quick resume and clearable history.
+- Previous, next, random station, pause/resume, favorites, shareable station links and keyboard shortcuts.
+- Native audio controls and device media-session controls (where supported).
+- Saved volume/mute and sleep timer with a live countdown (15–120 minutes).
+- Preferences are local to the browser; shared links never start playback automatically.

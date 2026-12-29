@@ -7,13 +7,14 @@ import { discovered, backups } from "../site/discovered.js";
 
 const CHRISTIAN_ONLY = true;
 const clean = text => String(text || "").replace(/[<>\u0000-\u001f]/g, "").trim().slice(0, 60);
-export const nameKey = text => clean(text).toLowerCase().replace(/radio|fm|[^\p{L}\p{N}]/gu, "");
+export const nameKey = text => clean(text).toLowerCase().replace(/\(.*?(\)|$)/g, "").replace(/radio|fm|malayalam|online|live|[^\p{L}\p{M}\p{N}]/gu, "");
 export const isMalayalam = s => {
   const languages = String(s.language || "").toLowerCase().split(/[,;\/]/).map(x => x.trim()).filter(Boolean);
   return languages.length > 0 && languages.every(x => x === "malayalam");
 };
 export const isChristian = s => /christ|gospel|jesus|church|bible|catholic/i.test(`${s.name} ${s.tags}`);
-export const usable = s => isMalayalam(s) && (!CHRISTIAN_ONLY || isChristian(s)) &&
+export const isVideo = s => /h\.?26[45]|vp9|av1/i.test(s.codec || "") || /\.smil|chunklist/i.test(s.url_resolved || "");
+export const usable = s => isMalayalam(s) && !isVideo(s) && (!CHRISTIAN_ONLY || isChristian(s)) &&
   String(s.url_resolved || "").startsWith("https://") && !(CHRISTIAN_ONLY && /\.m3u8/i.test(s.url_resolved));
 
 async function answers(url) {

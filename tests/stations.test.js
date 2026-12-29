@@ -60,3 +60,14 @@ test("schedule uses India time and handles midnight", () => {
   assert.equal(onNow(items, new Date("2026-12-29T18:30:00Z")).length, 1);
   assert.equal(onNow(items, new Date("2026-12-29T19:30:00Z")).length, 0);
 });
+
+import { pickOfDay, topStations, parseFavorites, buildIcs } from "../site/library.js";
+test("library helpers", () => {
+  assert.ok(pickOfDay(stations, new Date()).id);
+  assert.deepEqual(topStations(stations, { [stations[1].id]: 2 }, 3), [stations[1]]);
+  assert.deepEqual(parseFavorites(JSON.stringify([stations[0].id, "nope"]), stations), [stations[0].id]);
+  assert.deepEqual(parseFavorites("{bad", stations), []);
+  const ics = buildIcs("Radio", "07:30", "https://example.org/", new Date("2026-12-29T12:00:00Z"));
+  assert.match(ics, /DTSTART:20261229T073000\r\n/);
+  assert.match(ics, /DTSTAMP:20261229T120000Z/);
+});

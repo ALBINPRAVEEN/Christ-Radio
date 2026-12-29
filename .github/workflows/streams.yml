@@ -4,7 +4,7 @@ on:
     branches: [main]
     paths: [.github/workflows/streams.yml]
   schedule:
-    - cron: "43 * * * *"
+    - cron: "23,53 * * * *"
   workflow_dispatch:
 permissions:
   contents: read

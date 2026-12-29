@@ -25,6 +25,7 @@ try {
   if (Array.isArray(stored)) recent = stored.filter(id => stations.some(s => s.id === id)).slice(0, 20);
 } catch { /* Storage is optional. */ }
 function remember(id) {
+  document.dispatchEvent(new CustomEvent("station-playing", { detail: id }));
   recent = [id, ...recent.filter(item => item !== id)].slice(0, 20);
   try { localStorage.setItem(recentKey, JSON.stringify(recent)); } catch { /* Storage is optional. */ }
   updateLibrary();
@@ -226,4 +227,5 @@ let savedView = "grid";
 try { if (localStorage.getItem(storageKey + "-view") === "list") savedView = "list"; } catch {}
 selectView(savedView);
 render();
-import("./features.js");
+document.addEventListener("radio-play", event => { const station = getStation(event.detail); if (station) radio.play(station); });
+import("./features.js").then(() => import("./extras.js"));

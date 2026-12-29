@@ -10,7 +10,7 @@ export function isHls(url) {
   try { return new URL(url).pathname.toLowerCase().endsWith(".m3u8"); }
   catch { return false; }
 }
-export function createRadioPlayer({ onChange = () => {}, loadHls } = {}) {
+export function createRadioPlayer({ onChange = () => {}, onPlaying = () => {}, loadHls } = {}) {
   const panel = document.querySelector("#radio-player");
   const title = document.querySelector("#player-title");
   const status = document.querySelector("#player-status");
@@ -18,6 +18,9 @@ export function createRadioPlayer({ onChange = () => {}, loadHls } = {}) {
   const retry = document.querySelector("#retry-player");
   const stop = document.querySelector("#close-player");
   const fallback = document.querySelector("#player-fallback");
+  const artwork = document.querySelector("#player-art");
+  const sleep = document.querySelector("#sleep-timer");
+  let sleepTimeout;
   let station, audio, hls, trigger, timer, generation = 0, volume = 0.7, muted = false;
 
   function message(value) { status.textContent = value; }
@@ -37,6 +40,7 @@ export function createRadioPlayer({ onChange = () => {}, loadHls } = {}) {
   function close() {
     cleanup();
     station = null; panel.hidden = true;
+    clearTimeout(sleepTimeout); sleep.value = "0";
     onChange("");
     trigger?.isConnected && trigger.focus();
     trigger = null;
@@ -46,7 +50,11 @@ export function createRadioPlayer({ onChange = () => {}, loadHls } = {}) {
     station = next; trigger = control;
     const source = secureStream(next.stream);
     panel.hidden = false; title.textContent = next.name;
-    fallback.href = next.url; onChange(next.id);
+    artwork.src = next.logo || "./logos/default.webp";
+    fallback.hidden = !next.url;
+    if (next.url) fallback.href = next.url;
+    else fallback.removeAttribute("href");
+    onChange(next.id);
     retry.disabled = false;
     if (!source) { message("No secure stream is configured."); return; }
     const version = generation;
@@ -67,7 +75,7 @@ export function createRadioPlayer({ onChange = () => {}, loadHls } = {}) {
     };
     const arm = () => {
       clearTimer();
-      timer = setTimeout(() => stopWithError("Stream did not respond. Retry or visit the station website."), 18000);
+      timer = setTimeout(() => stopWithError("Stream did not respond. Retry or choose another station."), 18000);
     };
     const requestPlayback = () => {
       if (!active()) return;
@@ -75,10 +83,10 @@ export function createRadioPlayer({ onChange = () => {}, loadHls } = {}) {
         if (!active()) return;
         if (error.name === "NotAllowedError") {
           clearTimer(); message("Press Play in the audio controls to listen."); 
-        } else if (error.name !== "AbortError") stopWithError("This stream could not play. Retry or visit the station website.");
+        } else if (error.name !== "AbortError") stopWithError("This stream could not play. Retry or choose another station.");
       });
     };
-    current.addEventListener("playing", () => { if (active()) { clearTimer(); message("Live · Playing"); } });
+    current.addEventListener("playing", () => { if (active()) { clearTimer(); message("Live · Playing"); onPlaying(next.id); } });
     current.addEventListener("play", () => { if (active()) { message("Connecting to live stream…"); arm(); } });
     current.addEventListener("waiting", () => { if (active() && !current.paused) { message("Buffering live audio…"); arm(); } });
     current.addEventListener("stalled", () => { if (active() && !current.paused) { message("Waiting for the station…"); arm(); } });
@@ -104,6 +112,11 @@ export function createRadioPlayer({ onChange = () => {}, loadHls } = {}) {
   }
   retry.addEventListener("click", () => { if (station) start(station, trigger); });
   stop.addEventListener("click", close);
+  sleep.addEventListener("change", () => {
+    clearTimeout(sleepTimeout);
+    const minutes = Number(sleep.value);
+    if ([15,30,60].includes(minutes)) sleepTimeout = setTimeout(close, minutes * 60000);
+  });
   window.addEventListener("pagehide", cleanup);
   return { play: start, stop: close, get activeId() { return station?.id || ""; } };
 }

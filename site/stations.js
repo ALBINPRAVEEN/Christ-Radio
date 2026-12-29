@@ -1,4 +1,8 @@
 import { discovered, backups } from "./discovered.js";
+export function generatedArtworkPath(id) {
+  if (!/^[a-z0-9-]{1,96}$/.test(id)) throw new Error("Invalid station artwork ID");
+  return `./logos/generated/${id}.png`;
+}
 export const stations = [
   {
     "id": "ephphatha",
@@ -36,7 +40,7 @@ export const stations = [
     "color": "teal",
     "url": "https://www.psalmsradio.com/",
     "stream": "https://s2.citrus3.com:8046/stream",
-    "logo": "./logos/psalms.svg",
+    "logo": "./logos/generated/psalms.png",
     "nameMl": "സങ്കീർത്തനം റേഡിയോ"
   },
   {
@@ -62,7 +66,7 @@ export const stations = [
     "color": "rose",
     "url": "https://www.dvnradio.com/",
     "stream": "https://ice31.securenetsystems.net/DVN",
-    "logo": "./logos/dvn.svg",
+    "logo": "./logos/generated/dvn.png",
     "nameMl": "ഡി.വി.എൻ റേഡിയോ"
   },
   {
@@ -87,12 +91,12 @@ export const stations = [
     "color": "mango",
     "language": "Malayalam",
     "category": "prayer",
-    "logo": "./logos/mary-matha-radio.svg",
+    "logo": "./logos/generated/mary-matha-radio.png",
     "nameMl": "മേരി മാതാ റേഡിയോ"
   }
 ];
 // Stations and backup streams added through the discovery pull request.
-for (const s of discovered) if (!stations.some(x => x.id === s.id)) stations.push({ nameMl: s.name, color: "teal", logo: "./logos/default.webp", category: "worship", type: "Christian radio", language: "Malayalam", ...s });
+for (const s of discovered) if (!stations.some(x => x.id === s.id)) stations.push({ nameMl: s.name, color: "teal",  category: "worship", type: "Christian radio", language: "Malayalam", ...s, logo: generatedArtworkPath(s.id) });
 for (const s of stations) if (backups[s.id]) s.backups = backups[s.id];
 
 

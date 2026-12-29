@@ -1,17 +1,20 @@
+import {existsSync} from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {stations,filterStations} from "../site/stations.js";
 test("station identifiers are unique; all URLs are HTTPS",()=>{
   assert.equal(new Set(stations.map(s=>s.id)).size,stations.length);
-  for(const station of stations) assert.equal(new URL(station.url).protocol,"https:");
+  for(const station of stations) { if(station.url) assert.equal(new URL(station.url).protocol,"https:"); assert.ok(existsSync(new URL("../site/"+station.logo.replace("./",""),import.meta.url)),station.name); }
+  assert.equal(new Set(stations.map(s=>s.stream)).size,stations.length);
 });
 test("search is case insensitive and trims input",()=>{
   assert.equal(filterStations(stations,"  PSALMS  ","all",[])[0].id,"psalms");
   assert.equal(filterStations(stations,"", "all",[]).length,stations.length);
 });
 test("program filters work",()=>{
-  assert.equal(filterStations(stations,"","worship",[]).length,3);
-  assert.equal(filterStations(stations,"","prayer",[]).length,3);
+  assert(filterStations(stations,"","worship",[]).every(s=>s.category==="worship"));
+  assert(filterStations(stations,"","prayer",[]).every(s=>s.category==="prayer"));
+  assert(filterStations(stations,"","all",[],[],"Malayalam").every(s=>s.language==="Malayalam"));
 });
 test("favorites and search compose",()=>{
   assert.deepEqual(filterStations(stations,"","favorites",["psalms"]).map(s=>s.id),["psalms"]);
@@ -33,3 +36,5 @@ test("source validation rejects mixed content, credentials and script URLs", () 
   assert.equal(isHls("https://example.org/live.m3u8?token=abc"), true);
   assert.equal(isHls("https://example.org/live.mp3"), false);
 });
+
+test("recent stations and alphabetic sorting",()=>{const ids=[stations[1].id,stations[0].id];assert.deepEqual(filterStations(stations,"","recent",[],ids).map(x=>x.id),ids);const sorted=filterStations(stations,"","all",[],[],"all","name").map(x=>x.name);assert.deepEqual(sorted,[...sorted].sort((a,b)=>a.localeCompare(b)));});

@@ -50,3 +50,13 @@ test("favorite and recently listened sorting preserves the full matching catalog
   assert.deepEqual(recent.slice(0,2).map(s => s.id), ids);
   assert.equal(recent.length, stations.length);
 });
+
+import { onNow } from "../site/schedule.js";
+test("Malayalam names are searchable", () => {
+  for (const s of stations) assert.ok(filterStations(stations, s.nameMl, "all", []).some(x => x.id === s.id), s.name);
+});
+test("schedule uses India time and handles midnight", () => {
+  const items = [{ start: "23:30", end: "00:30" }];
+  assert.equal(onNow(items, new Date("2026-12-29T18:30:00Z")).length, 1);
+  assert.equal(onNow(items, new Date("2026-12-29T19:30:00Z")).length, 0);
+});

@@ -135,6 +135,7 @@ function updateLibrary() {
   if (last) $("resume-last").textContent = "▶ " + last.name;
 }
 function updatePlayer(active) {
+  if (active !== updatePlayer.last) { updatePlayer.last = active; queueMicrotask(() => document.dispatchEvent(new CustomEvent("station-change", { detail: active }))); }
   for (const button of document.querySelectorAll("[data-play]")) {
     const selected = button.dataset.play === active;
     button.setAttribute("aria-pressed", String(selected));
@@ -225,3 +226,4 @@ let savedView = "grid";
 try { if (localStorage.getItem(storageKey + "-view") === "list") savedView = "list"; } catch {}
 selectView(savedView);
 render();
+import("./features.js");

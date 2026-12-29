@@ -23,6 +23,7 @@ export function createRadioPlayer({ onChange = () => {}, onPlaying = () => {}, o
   const remaining = document.querySelector("#sleep-remaining");
   const toggleButton = document.querySelector("#toggle-playback");
   let sleepTimeout, sleepInterval, sleepDeadline = 0;
+  let retryTimer, attempts = 0;
   let station, audio, hls, trigger, timer, generation = 0, volume = 0.7, muted = false;
 
   try {
@@ -52,7 +53,7 @@ export function createRadioPlayer({ onChange = () => {}, onPlaying = () => {}, o
     try {
       navigator.mediaSession.metadata = station && typeof MediaMetadata !== "undefined" ? new MediaMetadata({
         title: station.name, artist: "Live Malayalam radio",
-        artwork: [{src: new URL(station.logo || "./logos/default.webp", location.href).href, type:"image/webp"}]
+        artwork: [{src: new URL(station.logo || "./logos/default.webp", location.href).href, type: station.logo?.endsWith(".svg") ? "image/svg+xml" : "image/webp"}]
       }) : null;
     } catch {}
     for (const [action, handler] of Object.entries({
@@ -78,6 +79,7 @@ export function createRadioPlayer({ onChange = () => {}, onPlaying = () => {}, o
   function cleanup() {
     generation++;
     clearTimer();
+    clearTimeout(retryTimer);
     hls?.destroy();
     hls = null;
     if (audio) {
@@ -95,8 +97,9 @@ export function createRadioPlayer({ onChange = () => {}, onPlaying = () => {}, o
     trigger?.isConnected && trigger.focus();
     trigger = null;
   }
-  function start(next, control) {
+  function start(next, control, automatic = false) {
     cleanup();
+    if (!automatic) attempts = 0;
     station = next; trigger = control;
     const source = secureStream(next.stream);
     panel.hidden = false; title.textContent = next.name;
@@ -126,7 +129,11 @@ export function createRadioPlayer({ onChange = () => {}, onPlaying = () => {}, o
       clearTimer();
       // Prevent a stalled or failed stream from retrying forever.
       cleanup();
-      message(text); retry.disabled = false;
+      retry.disabled = false;
+      if (attempts >= 3) { message(text + " Press ⏭ for the next station."); return; }
+      attempts++;
+      message(`Reconnecting (${attempts}/3)…`);
+      retryTimer = setTimeout(() => start(next, control, true), attempts * 2000);
     };
     const arm = () => {
       clearTimer();
@@ -141,11 +148,16 @@ export function createRadioPlayer({ onChange = () => {}, onPlaying = () => {}, o
         } else if (error.name !== "AbortError") stopWithError("This stream could not play. Retry or choose another station.");
       });
     };
-    current.addEventListener("playing", () => { if (active()) { clearTimer(); message("Live · Playing"); onPlaying(next.id); } });
-    current.addEventListener("play", () => { if (active()) { message("Connecting to live stream…"); arm(); } });
+    current.addEventListener("playing", () => { if (active()) { clearTimer(); started = true; attempts = 0; message("Live · Playing"); onPlaying(next.id); } });
+    let paused = false, started = false;
+    current.addEventListener("play", () => {
+      if (!active()) return;
+      if (paused) { start(next, control); return; } // rejoin the live broadcast
+      message("Connecting to live stream…"); arm();
+    });
     current.addEventListener("waiting", () => { if (active() && !current.paused) { message("Buffering live audio…"); arm(); } });
     current.addEventListener("stalled", () => { if (active() && !current.paused) { message("Waiting for the station…"); arm(); } });
-    current.addEventListener("pause", () => { if (active()) { clearTimer(); message("Paused · Press Play to resume"); } });
+    current.addEventListener("pause", () => { if (active() && !current.ended && !current.error) { paused = started; clearTimer(); message("Paused · Press Play to resume"); } });
     current.addEventListener("ended", () => stopWithError("The broadcast has ended. Retry to reconnect."));
     current.addEventListener("error", () => stopWithError("Station unavailable or unsupported by this browser. Retry to reconnect."));
     message("Connecting to live stream…"); arm();

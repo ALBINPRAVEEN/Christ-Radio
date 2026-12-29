@@ -228,4 +228,4 @@ try { if (localStorage.getItem(storageKey + "-view") === "list") savedView = "li
 selectView(savedView);
 render();
 document.addEventListener("radio-play", event => { const station = getStation(event.detail); if (station) radio.play(station); });
-import("./features.js").then(() => import("./extras.js"));
+import("./features.js").then(() => import("./extras.js")).then(() => import("./more.js"));

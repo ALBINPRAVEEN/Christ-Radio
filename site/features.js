@@ -41,7 +41,7 @@ let stop = () => {};
 function show(title) { line.textContent = title ? "♪ " + title : ""; line.hidden = !title; }
 function watch(station) {
   stop(); stop = () => {}; show("");
-  if (!station) return;
+  if (!station || document.body.classList.contains("data-saver")) return;
   const zeno = station.stream.match(/^https:\/\/stream(?:-\d+)?\.zeno\.fm\/([a-z0-9]+)/i);
   const radioco = station.stream.match(/radio\.co\/(s[a-z0-9]+)\/listen/i);
   if (zeno && window.EventSource) {

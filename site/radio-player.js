@@ -23,7 +23,7 @@ export function createRadioPlayer({ onChange = () => {}, onPlaying = () => {}, o
   const remaining = document.querySelector("#sleep-remaining");
   const toggleButton = document.querySelector("#toggle-playback");
   let sleepTimeout, sleepInterval, sleepDeadline = 0;
-  let retryTimer, attempts = 0;
+  let retryTimer, attempts = 0, skips = 0, offline;
   let station, audio, hls, trigger, timer, generation = 0, volume = 0.7, muted = false;
 
   try {
@@ -80,6 +80,7 @@ export function createRadioPlayer({ onChange = () => {}, onPlaying = () => {}, o
     generation++;
     clearTimer();
     clearTimeout(retryTimer);
+    offline?.abort();
     hls?.destroy();
     hls = null;
     if (audio) {
@@ -101,7 +102,8 @@ export function createRadioPlayer({ onChange = () => {}, onPlaying = () => {}, o
     cleanup();
     if (!automatic) attempts = 0;
     station = next; trigger = control;
-    const source = secureStream(next.stream);
+    const sources = [next.stream, ...(next.backups || [])].map(secureStream).filter(Boolean);
+    const source = sources[attempts % (sources.length || 1)] || "";
     panel.hidden = false; title.textContent = next.name;
     artwork.src = next.logo || "./logos/default.webp";
     fallback.hidden = !next.url;
@@ -130,7 +132,19 @@ export function createRadioPlayer({ onChange = () => {}, onPlaying = () => {}, o
       // Prevent a stalled or failed stream from retrying forever.
       cleanup();
       retry.disabled = false;
-      if (attempts >= 3) { message(text + " Press ⏭ for the next station."); return; }
+      if (navigator.onLine === false) {
+        message("You're offline. Playback resumes when you reconnect.");
+        offline = new AbortController();
+        window.addEventListener("online", () => start(next, control), { once: true, signal: offline.signal });
+        return;
+      }
+      if (attempts >= 3) {
+        message(text + " Press ⏭ for the next station.");
+        let auto = false;
+        try { auto = localStorage.getItem("radio-auto-next") === "1"; } catch {}
+        if (auto && skips < 3) { skips++; onNavigate(1); }
+        return;
+      }
       attempts++;
       message(`Reconnecting (${attempts}/3)…`);
       retryTimer = setTimeout(() => start(next, control, true), attempts * 2000);
@@ -148,7 +162,7 @@ export function createRadioPlayer({ onChange = () => {}, onPlaying = () => {}, o
         } else if (error.name !== "AbortError") stopWithError("This stream could not play. Retry or choose another station.");
       });
     };
-    current.addEventListener("playing", () => { if (active()) { clearTimer(); started = true; attempts = 0; message("Live · Playing"); onPlaying(next.id); } });
+    current.addEventListener("playing", () => { if (active()) { clearTimer(); started = true; attempts = 0; skips = 0; message("Live · Playing"); onPlaying(next.id); } });
     let paused = false, started = false;
     current.addEventListener("play", () => {
       if (!active()) return;

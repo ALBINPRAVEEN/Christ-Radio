@@ -38,3 +38,5 @@ test("source validation rejects mixed content, credentials and script URLs", () 
 });
 
 test("recent stations and alphabetic sorting",()=>{const ids=[stations[1].id,stations[0].id];assert.deepEqual(filterStations(stations,"","recent",[],ids).map(x=>x.id),ids);const sorted=filterStations(stations,"","all",[],[],"all","name").map(x=>x.name);assert.deepEqual(sorted,[...sorted].sort((a,b)=>a.localeCompare(b)));});
+
+test("Christ Radio includes Malayalam stations only",()=>assert.ok(stations.every(s=>s.language==="Malayalam")));

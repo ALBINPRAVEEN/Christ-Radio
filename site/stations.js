@@ -1,10 +1,76 @@
 export const stations = [
-  { id: "ephphatha", name: "Ephphatha Radio", language: "Malayalam", location: "Archdiocese of Thalassery", category: "prayer", type: "Prayer & teaching", initials: "E", color: "rose", url: "https://ephphatharadio.com/" },
-  { id: "mcn", name: "Malayalam Christian Network", language: "Malayalam", location: "Online ministry", category: "worship", type: "Gospel & worship", initials: "MC", color: "blue", url: "https://www.malayalamchristiannetwork.com/mcn-sing-off/" },
-  { id: "wind", name: "Radio Wind", language: "Malayalam", location: "Shalom Media", category: "worship", type: "Gospel & worship", initials: "W", color: "teal", url: "https://www.shalommedia.org/radiowind/" },
-  { id: "shalom", name: "Shalom Radio", language: "Malayalam", location: "Shalom Online", category: "prayer", type: "Prayer & teaching", initials: "S", color: "mango", url: "https://shalomonline.net/radio/" },
-  { id: "jesuscoming", name: "Jesus Coming FM", language: "Multilingual", location: "Voice of Wilderness Ministries", category: "worship", type: "Gospel & worship", initials: "JC", color: "rose", url: "https://www.jesuscomingfm.com/" },
-  { id: "maria", name: "Radio Maria India", language: "Malayalam", location: "Diocese of Cochin", category: "prayer", type: "Prayer & teaching", initials: "RM", color: "blue", url: "https://dioceseofcochin.org/radio-maria" }
+  {
+    "id": "ephphatha",
+    "name": "Ephphatha Radio",
+    "language": "Malayalam",
+    "location": "Archdiocese of Thalassery",
+    "category": "prayer",
+    "type": "Prayer & teaching",
+    "initials": "E",
+    "color": "rose",
+    "url": "https://ephphatharadio.com/",
+    "stream": "https://ephphatha.radioca.st/stream?type=http&nocache=15206"
+  },
+  {
+    "id": "mcn",
+    "name": "Malayalam Christian Network",
+    "language": "Malayalam",
+    "location": "Online ministry",
+    "category": "worship",
+    "type": "Gospel & worship",
+    "initials": "MC",
+    "color": "blue",
+    "url": "https://www.malayalamchristiannetwork.com/mcn-sing-off/",
+    "stream": "https://s2.radio.co/sf61790a26/listen"
+  },
+  {
+    "id": "psalms",
+    "name": "Psalms Radio",
+    "language": "Malayalam",
+    "location": "Online Christian radio",
+    "category": "worship",
+    "type": "Gospel & worship",
+    "initials": "P",
+    "color": "teal",
+    "url": "https://www.psalmsradio.com/",
+    "stream": "https://s2.citrus3.com:8046/stream"
+  },
+  {
+    "id": "angelos",
+    "name": "Radio Angelos",
+    "language": "Malayalam",
+    "location": "Online Christian radio",
+    "category": "worship",
+    "type": "Gospel & worship",
+    "initials": "A",
+    "color": "mango",
+    "url": "https://radioangelos.org/",
+    "stream": "https://stream.zeno.fm/cqooi7mfoixvv"
+  },
+  {
+    "id": "dvn",
+    "name": "DVN Radio",
+    "language": "Malayalam",
+    "location": "Divine Vision Network",
+    "category": "prayer",
+    "type": "Prayer & teaching",
+    "initials": "DV",
+    "color": "rose",
+    "url": "https://www.dvnradio.com/",
+    "stream": "https://ice31.securenetsystems.net/DVN"
+  },
+  {
+    "id": "world",
+    "name": "World to World Radio",
+    "language": "Malayalam",
+    "location": "Online Christian radio",
+    "category": "prayer",
+    "type": "Prayer & teaching",
+    "initials": "W",
+    "color": "blue",
+    "url": "https://radioindia.org/world-malayalam/",
+    "stream": "https://streaming.radio.co/s4f2cc35de/listen"
+  }
 ];
 
 export function filterStations(items, query, filter, favorites) {

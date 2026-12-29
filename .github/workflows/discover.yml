@@ -2,7 +2,7 @@ name: Station discovery
 on:
   push:
     branches: [main]
-    paths: [.github/workflows/discover.yml]
+    paths: [.github/workflows/discover.yml, scripts/station-availability.mjs]
   schedule:
     - cron: "13 * * * *"
   workflow_dispatch:

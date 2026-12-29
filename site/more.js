@@ -1,5 +1,5 @@
 // Collections, listening time, QR sharing, casting, data saver and station reports.
-import { stations } from "./stations.js";
+import { playableStations as stations } from "./stations.js";
 import { reportUrl } from "./library.js";
 import "./qr.js";
 const $ = id => document.getElementById(id);

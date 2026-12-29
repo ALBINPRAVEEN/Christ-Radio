@@ -1,5 +1,5 @@
 import { createPresets, stationShareUrl } from "./presets.js";
-import { stations, filterStations } from "./stations.js";
+import { stations as catalogStations, playableStations as stations, filterStations } from "./stations.js";
 import { createRadioPlayer } from "./radio-player.js";
 
 const storageKey = "christ-radio-favorites-v1";
@@ -24,7 +24,7 @@ const language = document.querySelector("#language");
 const sort = document.querySelector("#sort");
 try {
   const stored = JSON.parse(localStorage.getItem(recentKey) || "[]");
-  if (Array.isArray(stored)) recent = stored.filter(id => stations.some(s => s.id === id)).slice(0, 20);
+  if (Array.isArray(stored)) recent = stored.filter(id => catalogStations.some(s => s.id === id)).slice(0, 20);
 } catch { /* Storage is optional. */ }
 function remember(id) {
   document.dispatchEvent(new CustomEvent("station-playing", { detail: id }));
@@ -35,7 +35,7 @@ function remember(id) {
 }
 try {
   const stored = JSON.parse(localStorage.getItem(storageKey) || "[]");
-  if (Array.isArray(stored)) favorites = stored.filter(id => stations.some(s => s.id === id));
+  if (Array.isArray(stored)) favorites = stored.filter(id => catalogStations.some(s => s.id === id));
 } catch { /* Storage is optional. */ }
 
 function el(tag, className, title) {

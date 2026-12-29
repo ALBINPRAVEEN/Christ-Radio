@@ -9,3 +9,4 @@ export const discovered = [
   }
 ];
 export const backups = {};
+export const availability = {};
